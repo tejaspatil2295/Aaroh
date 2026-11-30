@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { morphClose, morphOpen } from "../lib/motion";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { CalendarDays, ChevronLeft, ChevronRight, Plus, Sparkles, Wand2 } from "lucide-react";
@@ -34,7 +35,7 @@ export default function Tasks() {
   const tab = (sp.get("tab") as Tab) || "list";
   return (
     <div>
-      <PageHeader title="Plan" subtitle="Tasks, calendar, goals and habits" />
+      <PageHeader title="Plan" eyebrow="Plan" hue="plan" subtitle="Tasks, calendar, goals and habits" />
       <div className="mb-4">
         <Tabs<Tab> value={tab} onChange={(t) => setSp({ tab: t })} tabs={[{ id: "list", label: "Tasks" }, { id: "calendar", label: "Calendar" }, { id: "goals", label: "Goals" }, { id: "habits", label: "Habits" }]} />
       </div>
@@ -51,6 +52,8 @@ function TaskList() {
   const [cat, setCat] = useState("");
   const [q, setQ] = useState("");
   const [edit, setEdit] = useState<any | null>(null);
+  const from = useRef<HTMLElement | null>(null);
+  const closeEdit = () => (edit?.id ? morphClose(from.current, () => setEdit(null)) : setEdit(null));
   const [planOpen, setPlanOpen] = useState(false);
   const [breakOpen, setBreakOpen] = useState(false);
   const goals = useList("/goals", qs({ status: "active" }));
@@ -104,22 +107,20 @@ function TaskList() {
         {tasks.isLoading ? <Loading variant="list" /> : groups.length === 0 ? <Empty title="No tasks here" hint="Add a task or change the filters." /> : groups.map(([name, items]) => (
           <div key={name} className="mb-3 last:mb-0">
             <div className={cx("mb-1 text-[11px] font-semibold tracking-wide uppercase", name === "Overdue" ? "text-bad" : "text-ink-3")}>{name} · {items.length}</div>
-            <div className="stagger divide-y divide-line">
+            <div className="stagger divide-y divide-line/70">
               {items.map((t: any) => (
-                <div key={t.id} className="cursor-pointer" onClick={(e) => { if (!(e.target as HTMLElement).closest("button")) setEdit(t); }}>
-                  <TaskRow t={t} onDone={toggle} />
-                </div>
+                <TaskRow key={t.id} t={t} onDone={toggle} onOpen={(task, el) => { from.current = el; morphOpen(el, () => setEdit(task)); }} />
               ))}
             </div>
           </div>
         ))}
       </Card>
-      <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.id ? "Edit task" : "New task"} wide>
+      <Modal open={!!edit} onClose={closeEdit} title={edit?.id ? "Edit task" : "New task"} wide morph={!!edit?.id}>
         {edit && (
           <EntityForm
             fields={taskFields(goals.data)}
             initial={edit.id ? edit : { category: "personal", priority: "medium", recurrence: "none", status: "todo", due_date: todayIso() }}
-            onSubmit={async (data) => { edit.id ? await crud.update.mutateAsync({ id: edit.id, data }) : await crud.create.mutateAsync(data); setEdit(null); }}
+            onSubmit={async (data) => { edit.id ? await crud.update.mutateAsync({ id: edit.id, data }) : await crud.create.mutateAsync(data); closeEdit(); }}
             onDelete={edit.id ? async () => { await crud.remove.mutateAsync(edit.id); setEdit(null); } : undefined}
           />
         )}

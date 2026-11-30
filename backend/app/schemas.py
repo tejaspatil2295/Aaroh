@@ -265,6 +265,57 @@ class AttachmentOut(BaseModel):
     created_at: datetime
 
 
+# ---------------------------------------------------------------- experiences, movies, books
+Rating = Field(default=None, ge=1, le=5)
+
+
+class ExperienceIn(Base):
+    title: str = Field(min_length=1, max_length=200)
+    kind: Literal["trip", "daily", "food", "outing", "nature", "event", "other"] = "daily"
+    happened_on: date
+    end_date: Optional[date] = None
+    place: str = Field(default="", max_length=160)
+    country: str = Field(default="", max_length=80)
+    rating: Optional[int] = Rating
+    spent: Optional[Decimal] = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+    companions: str = Field(default="", max_length=200)
+    story: str = Field(default="", max_length=50000)
+    tags: list[str] = []
+    favorite: bool = False
+    cover_id: Optional[uuid.UUID] = None
+
+
+class MovieIn(Base):
+    title: str = Field(min_length=1, max_length=200)
+    kind: Literal["movie", "series", "documentary", "anime"] = "movie"
+    status: Literal["watchlist", "watching", "watched", "dropped"] = "watchlist"
+    year: Optional[int] = Field(default=None, ge=1880, le=2100)
+    genre: str = Field(default="", max_length=80)
+    language: str = Field(default="", max_length=40)
+    platform: str = Field(default="", max_length=60)
+    rating: Optional[int] = Rating
+    watched_on: Optional[date] = None
+    seasons_watched: Optional[int] = Field(default=None, ge=0, le=200)
+    notes: str = ""
+    favorite: bool = False
+
+
+class BookIn(Base):
+    title: str = Field(min_length=1, max_length=200)
+    author: str = Field(default="", max_length=160)
+    status: Literal["want", "reading", "finished", "abandoned"] = "want"
+    format: Literal["paper", "ebook", "audio"] = "paper"
+    genre: str = Field(default="", max_length=80)
+    pages_total: Optional[int] = Field(default=None, ge=1, le=20000)
+    pages_read: int = Field(default=0, ge=0, le=20000)
+    rating: Optional[int] = Rating
+    started_on: Optional[date] = None
+    finished_on: Optional[date] = None
+    notes: str = ""
+    quotes: list[str] = []
+    favorite: bool = False
+
+
 # ---------------------------------------------------------------- learning
 Level = Field(default=1, ge=0, le=5)
 

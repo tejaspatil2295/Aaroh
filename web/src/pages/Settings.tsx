@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, del, get, getServer, isNative, patch, post } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
-import { Badge, Button, Card, ErrorNote, Field, Input, Loading, Modal, PageHeader, Select, Textarea, cx } from "../components/ui";
+import { Badge, Button, Card, ErrorNote, Field, Input, Loading, Modal, PageHeader, Select, Tabs, Textarea, cx } from "../components/ui";
+import { getReduceMotionOverride, setReduceMotion, withTransition } from "../lib/motion";
 import { human } from "../components/EntityForm";
 import { applyTheme, getTheme, type Theme } from "../lib/theme";
 import { ensurePermission } from "../lib/notifications";
@@ -36,6 +37,7 @@ export default function SettingsPage() {
   const [prefs, setPrefs] = useState<Record<string, any> | null>(null);
   const [ai, setAi] = useState<any>(null);
   const [theme, setTheme] = useState<Theme>(getTheme());
+  const [reduce, setReduce] = useState(getReduceMotionOverride());
   const [del0, setDel0] = useState(false);
   const [pw, setPw] = useState({ current_password: "", new_password: "" });
   const [msg, setMsg] = useState("");
@@ -47,7 +49,7 @@ export default function SettingsPage() {
 
   return (
     <div className="fade-in space-y-4">
-      <PageHeader title="Settings" subtitle={user?.email} actions={msg && <Badge tone="good">{msg}</Badge>} />
+      <PageHeader title="Settings" eyebrow="You" hue="work" subtitle={user?.email} actions={msg && <Badge tone="good">{msg}</Badge>} />
 
       <Card title="Profile">
         <div className="grid gap-3">
@@ -73,7 +75,16 @@ export default function SettingsPage() {
       </Card>
 
       <Card title="Appearance">
-        <div className="flex gap-2">{(["system", "light", "dark"] as Theme[]).map((t) => <Button key={t} variant={theme === t ? "primary" : "secondary"} size="sm" onClick={() => { applyTheme(t); setTheme(t); }}>{human(t)}</Button>)}</div>
+        <div className="space-y-4">
+          <Tabs<Theme> value={theme} onChange={(t) => withTransition(() => { applyTheme(t); setTheme(t); })} tabs={(["system", "light", "dark"] as Theme[]).map((t) => ({ id: t, label: human(t) }))} />
+          <label className="flex items-start gap-3 text-sm">
+            <input type="checkbox" className="mt-0.5 size-4 accent-[var(--accent)]" checked={reduce} onChange={(e) => { setReduceMotion(e.target.checked); setReduce(e.target.checked); }} />
+            <span>
+              <span className="font-medium">Reduce motion</span>
+              <span className="block text-xs text-ink-3">Turns off page transitions, springs and celebrations. Aaroh also follows your phone's own reduce-motion setting.</span>
+            </span>
+          </label>
+        </div>
       </Card>
 
       <Card title="Privacy: what Aaroh AI can read">

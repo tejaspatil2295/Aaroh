@@ -1,135 +1,336 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* =====================================================================================
+   AAROH design system: "Calm ascent"
+   Tokens are documented in DESIGN.md. Colours are CSS variables so light/dark swap at
+   runtime; Tailwind exposes them as bg-surface, text-ink-2, border-line, text-hue, ...
+   ===================================================================================== */
 @theme {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Fraunces Variable", ui-serif, Georgia, serif;
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
   --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
+  --color-glow: var(--glow);
   --color-good: var(--good);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
+  --color-hue: var(--hue);
+  --radius-tile: 22px;
 }
 
+/* ------------------------------------------------------------------ colour: light */
 :root {
-  --bg: #f7f7f8;
+  --bg: #f5f3ee;          /* warm paper */
   --surface: #ffffff;
-  --surface-2: #f2f2f4;
-  --line: #e7e7ea;
-  --ink: #18181b;
-  --ink-2: #52525b;
-  --ink-3: #8e8e96;
-  --accent: #5b5bd6;
-  --accent-soft: #ededfc;
-  --good: #16a34a;
-  --warn: #d97706;
+  --surface-2: #f0ede6;
+  --surface-3: #e6e2d8;
+  --line: #e5e0d6;
+  --line-strong: #d2ccbf;
+  --ink: #14161b;         /* 17.9:1 on surface */
+  --ink-2: #444953;       /* 9.3:1 */
+  --ink-3: #686d77;       /* 5.2:1, still AA for small text */
+  --accent: #5146e5;      /* "iris", 6.2:1 on white */
+  --accent-ink: #ffffff;
+  --accent-soft: #ecebfd;
+  --glow: #f5a524;        /* marigold: celebrations only */
+  --good: #15803d;
+  --warn: #b45309;
   --bad: #dc2626;
-  --chart-1: #5b5bd6;
-  --chart-2: #0ea5a4;
+
+  /* module hues: each section has one, used for its bento tile tint and icon */
+  --hue-plan: #6d5dfc;
+  --hue-ai: #7c3aed;
+  --hue-money: #15803d;
+  --hue-invest: #0f766e;
+  --hue-fitness: #ea580c;
+  --hue-learn: #0369a1;
+  --hue-work: #475569;
+  --hue-journal: #c2410c;
+  --hue-travel: #0e7490;
+  --hue-movies: #e11d48;
+  --hue-books: #a16207;
+  --hue: var(--accent);
+
+  --chart-1: #5146e5;
+  --chart-2: #0d9488;
   --chart-3: #f59e0b;
-  --chart-4: #ec4899;
+  --chart-4: #e11d48;
   --chart-5: #64748b;
+
+  --shadow-1: 0 1px 0 rgb(20 22 27 / 0.03), 0 1px 3px rgb(20 22 27 / 0.05);
+  --shadow-2: 0 2px 6px rgb(20 22 27 / 0.04), 0 16px 36px -16px rgb(20 22 27 / 0.22);
+  --shadow-3: 0 30px 80px -20px rgb(20 22 27 / 0.35);
+  --scrim: rgb(20 22 27 / 0.38);
+  --tint: 8%;             /* how strongly a tile is tinted with its hue */
   color-scheme: light;
 }
 
+/* ------------------------------------------------------------------ colour: dark */
 .dark {
-  --bg: #0b0b0f;
-  --surface: #131318;
-  --surface-2: #1b1b22;
-  --line: #26262e;
-  --ink: #f4f4f5;
-  --ink-2: #b4b4bc;
-  --ink-3: #75757f;
-  --accent: #8b8bf5;
-  --accent-soft: #23233d;
+  --bg: #0b0c0f;
+  --surface: #14161b;
+  --surface-2: #1c1f26;
+  --surface-3: #262a33;
+  --line: #262a32;
+  --line-strong: #363b46;
+  --ink: #f4f2ed;         /* 16.4:1 on surface */
+  --ink-2: #c4c0b7;
+  --ink-3: #97938b;       /* 6.0:1 */
+  --accent: #a29bff;
+  --accent-ink: #0b0c0f;
+  --accent-soft: #24214a;
+  --glow: #fbbf24;
   --good: #4ade80;
   --warn: #fbbf24;
   --bad: #f87171;
-  --chart-1: #8b8bf5;
+
+  --hue-plan: #a79fff;
+  --hue-ai: #c4b5fd;
+  --hue-money: #4ade80;
+  --hue-invest: #2dd4bf;
+  --hue-fitness: #fb923c;
+  --hue-learn: #38bdf8;
+  --hue-work: #94a3b8;
+  --hue-journal: #fdba74;
+  --hue-travel: #22d3ee;
+  --hue-movies: #fb7185;
+  --hue-books: #facc15;
+
+  --chart-1: #a29bff;
   --chart-2: #2dd4bf;
   --chart-3: #fbbf24;
-  --chart-4: #f472b6;
+  --chart-4: #fb7185;
   --chart-5: #94a3b8;
+
+  --shadow-1: inset 0 1px 0 rgb(255 255 255 / 0.03), 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-2: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 18px 40px -18px rgb(0 0 0 / 0.8);
+  --shadow-3: 0 30px 90px -20px rgb(0 0 0 / 0.85);
+  --scrim: rgb(0 0 0 / 0.6);
+  --tint: 11%;
   color-scheme: dark;
 }
 
+/* ------------------------------------------------------------------ motion tokens
+   Springs are pre-computed damped-spring curves (stiffness/damping in DESIGN.md) expressed
+   as CSS linear(), so they run on the compositor like any other easing. */
+:root {
+  --dur-instant: 120ms;   /* press down */
+  --dur-quick: 200ms;     /* fades, colour, small things */
+  --dur-base: 280ms;      /* cards, tiles, list items */
+  --dur-sheet: 340ms;     /* sheets, morphs, completion pop */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  /* critically damped: no overshoot. k=900 c=58 */
+  --spring-snappy: linear(0, 0.066, 0.202, 0.354, 0.49, 0.612, 0.711, 0.786, 0.846, 0.89, 0.923, 0.945, 0.962, 0.974, 0.982, 0.988, 0.992, 0.995, 0.996, 0.998, 1);
+  /* sheets: 0.6% overshoot, just enough to feel physical. k=560 c=40 */
+  --spring-sheet: linear(0, 0.063, 0.2, 0.359, 0.511, 0.64, 0.749, 0.832, 0.894, 0.936, 0.966, 0.985, 0.996, 1.002, 1.005, 1.006, 1.006, 1.005, 1.004, 1.003, 1);
+  /* cards & progress: 2.5% overshoot. k=700 c=40 */
+  --spring-settle: linear(0, 0.075, 0.235, 0.414, 0.588, 0.733, 0.841, 0.921, 0.973, 1.003, 1.019, 1.025, 1.025, 1.022, 1.017, 1.013, 1.008, 1.005, 1.003, 1.001, 1);
+  /* celebration: 18% overshoot, used only for the completion check. k=1000 c=30 */
+  --spring-pop: linear(0, 0.179, 0.534, 0.87, 1.089, 1.177, 1.168, 1.109, 1.044, 0.995, 0.971, 0.967, 0.975, 0.988, 0.998, 1.004, 1.006, 1.005, 1.003, 1.001, 1);
+}
+@supports not (transition-timing-function: linear(0, 1)) {
+  :root {
+    --spring-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+    --spring-sheet: cubic-bezier(0.2, 1, 0.3, 1);
+    --spring-settle: cubic-bezier(0.34, 1.3, 0.64, 1);
+    --spring-pop: cubic-bezier(0.34, 1.8, 0.64, 1);
+  }
+}
+
+/* ------------------------------------------------------------------ base */
 html, body, #root { height: 100%; }
 body {
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  font-feature-settings: "cv11", "ss01";
+  font-feature-settings: "cv11", "ss01", "ss03";
   -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
 }
+::selection { background: color-mix(in oklab, var(--accent) 25%, transparent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
 .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
 .safe-top { padding-top: env(safe-area-inset-top); }
-/* ---------------------------------------------------------------- motion
-   Short, GPU-friendly (opacity/transform only) and fully disabled for prefers-reduced-motion. */
-:root { --ease-out: cubic-bezier(.22, 1, .36, 1); --ease-spring: cubic-bezier(.34, 1.4, .64, 1); }
-.fade-in { animation: fade .22s var(--ease-out) both; }
-@keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-.page-enter { animation: page .28s var(--ease-out) both; }
-@keyframes page { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.font-display { font-family: var(--font-display); font-variation-settings: "SOFT" 60, "WONK" 0; letter-spacing: -0.02em; }
+.tabular { font-variant-numeric: tabular-nums; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 
-/* Cards, stats and list rows rise in one after another */
-.stagger > * { animation: rise .38s var(--ease-out) both; }
-.stagger > *:nth-child(1) { animation-delay: 0ms; }
-.stagger > *:nth-child(2) { animation-delay: 40ms; }
-.stagger > *:nth-child(3) { animation-delay: 80ms; }
-.stagger > *:nth-child(4) { animation-delay: 120ms; }
-.stagger > *:nth-child(5) { animation-delay: 160ms; }
-.stagger > *:nth-child(6) { animation-delay: 200ms; }
-.stagger > *:nth-child(n+7) { animation-delay: 240ms; }
-@keyframes rise { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: none; } }
+/* Ambient light behind everything: two soft colour fields drifting very slowly (transform only). */
+.aurora { position: fixed; inset: -20vh -20vw auto; height: 70vh; pointer-events: none; z-index: 0; opacity: 0.55; }
+.aurora::before, .aurora::after { content: ""; position: absolute; border-radius: 9999px; filter: blur(70px); will-change: transform; }
+.aurora::before { width: 46vw; height: 46vw; left: 12vw; top: 4vh; background: color-mix(in oklab, var(--accent) 22%, transparent); animation: drift 38s ease-in-out infinite alternate; }
+.aurora::after { width: 36vw; height: 36vw; right: 10vw; top: 0; background: color-mix(in oklab, var(--glow) 18%, transparent); animation: drift 46s ease-in-out infinite alternate-reverse; }
+.dark .aurora { opacity: 0.35; }
+@keyframes drift { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(6vw, 4vh, 0) scale(1.12); } }
 
-/* Modals and sheets */
-.backdrop-in { animation: backdrop .2s ease-out both; }
-@keyframes backdrop { from { opacity: 0; } to { opacity: 1; } }
-.sheet-in { animation: sheet .32s var(--ease-out) both; }
-@keyframes sheet { from { transform: translateY(100%); } to { transform: none; } }
-@media (min-width: 640px) {
-  .sheet-in { animation: pop .24s var(--ease-spring) both; }
+/* ------------------------------------------------------------------ surfaces
+   .card: neutral container. .tile: bento tile tinted with its module hue (set --hue). */
+.card, .tile {
+  position: relative;
+  border-radius: var(--radius-tile);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
 }
-@keyframes pop { from { opacity: 0; transform: scale(.96) translateY(6px); } to { opacity: 1; transform: none; } }
+.tile {
+  background: color-mix(in oklab, var(--hue) var(--tint), var(--surface));
+  border-color: color-mix(in oklab, var(--hue) 16%, var(--line));
+}
+.tile-solid { background: var(--hue); border-color: transparent; color: #fff; }
+.dark .tile-solid { color: var(--bg); }
+.hue-plan { --hue: var(--hue-plan); --color-hue: var(--hue-plan); }
+.hue-ai { --hue: var(--hue-ai); --color-hue: var(--hue-ai); }
+.hue-money { --hue: var(--hue-money); --color-hue: var(--hue-money); }
+.hue-invest { --hue: var(--hue-invest); --color-hue: var(--hue-invest); }
+.hue-fitness { --hue: var(--hue-fitness); --color-hue: var(--hue-fitness); }
+.hue-learn { --hue: var(--hue-learn); --color-hue: var(--hue-learn); }
+.hue-work { --hue: var(--hue-work); --color-hue: var(--hue-work); }
+.hue-journal { --hue: var(--hue-journal); --color-hue: var(--hue-journal); }
+.hue-travel { --hue: var(--hue-travel); --color-hue: var(--hue-travel); }
+.hue-movies { --hue: var(--hue-movies); --color-hue: var(--hue-movies); }
+.hue-books { --hue: var(--hue-books); --color-hue: var(--hue-books); }
+.hue-accent { --hue: var(--accent); --color-hue: var(--accent); }
 
-/* Press feedback for anything tappable */
-.press { transition: transform .12s ease, background-color .15s ease, color .15s ease, opacity .15s ease, box-shadow .2s ease; }
-.press:active:not(:disabled) { transform: scale(.97); }
+/* Interactive surfaces lift on hover. The shadow lives on a pseudo-element whose opacity
+   animates, so hover costs a composite, not a repaint. */
+.interactive { transition: transform var(--dur-base) var(--spring-settle); cursor: pointer; }
+.interactive::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+  box-shadow: var(--shadow-2); opacity: 0; transition: opacity var(--dur-quick) var(--ease-out);
+}
 @media (hover: hover) {
-  .lift { transition: transform .2s var(--ease-out), box-shadow .2s var(--ease-out), border-color .2s; }
-  .lift:hover { transform: translateY(-2px); box-shadow: 0 8px 24px -12px rgb(0 0 0 / .18); }
+  .interactive:hover { transform: translateY(-2px); }
+  .interactive:hover::after { opacity: 1; }
+  .lift { transition: transform var(--dur-base) var(--spring-settle); }
+  .lift:hover { transform: translateY(-2px); }
 }
+.interactive:active { transform: scale(0.985); transition-duration: var(--dur-instant); transition-timing-function: var(--ease-out); }
 
-/* Loading skeletons */
-.skeleton { position: relative; overflow: hidden; background: var(--surface-2); border-radius: .75rem; }
+/* Press feedback for anything tappable: quick squash down, spring back up. */
+.press { transition: transform var(--dur-base) var(--spring-snappy), background-color var(--dur-quick), color var(--dur-quick), opacity var(--dur-quick), border-color var(--dur-quick); }
+.press:active:not(:disabled) { transform: scale(0.96); transition: transform var(--dur-instant) var(--ease-out); }
+
+/* ------------------------------------------------------------------ entrances */
+.fade-in { animation: fade var(--dur-quick) var(--ease-out) both; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.page-enter { animation: rise var(--dur-base) var(--spring-settle) both; }
+.stagger > * { animation: rise var(--dur-base) var(--spring-settle) both; }
+.stagger > *:nth-child(2) { animation-delay: 30ms; }
+.stagger > *:nth-child(3) { animation-delay: 60ms; }
+.stagger > *:nth-child(4) { animation-delay: 90ms; }
+.stagger > *:nth-child(5) { animation-delay: 120ms; }
+.stagger > *:nth-child(6) { animation-delay: 150ms; }
+.stagger > *:nth-child(7) { animation-delay: 180ms; }
+.stagger > *:nth-child(n + 8) { animation-delay: 210ms; }
+@keyframes rise { from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.985); } to { opacity: 1; transform: none; } }
+
+/* ------------------------------------------------------------------ sheets & dialogs */
+.backdrop-in { animation: fade var(--dur-quick) var(--ease-out) both; }
+.sheet-in { animation: sheet var(--dur-sheet) var(--spring-sheet) both; }
+@keyframes sheet { from { transform: translate3d(0, 100%, 0); } to { transform: none; } }
+@media (min-width: 640px) {
+  .sheet-in { animation: pop-in var(--dur-base) var(--spring-settle) both; }
+}
+@keyframes pop-in { from { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.96); } to { opacity: 1; transform: none; } }
+.grabber { width: 40px; height: 5px; border-radius: 99px; background: var(--line-strong); margin: -6px auto 10px; }
+
+/* ------------------------------------------------------------------ progress (scaleX, not width) */
+.bar { position: relative; height: 6px; width: 100%; overflow: hidden; border-radius: 99px; background: color-mix(in oklab, var(--ink) 7%, transparent); }
+.bar > i { position: absolute; inset: 0; transform-origin: left center; border-radius: inherit; background: var(--hue, var(--accent)); transition: transform var(--dur-sheet) var(--spring-settle); }
+.bar.bumped > i { animation: bar-glow 600ms var(--ease-out); }
+@keyframes bar-glow { 0% { opacity: 1; } 30% { opacity: 0.6; } 100% { opacity: 1; } }
+
+/* ------------------------------------------------------------------ completion micro-interaction */
+.check { position: relative; display: grid; place-items: center; border-radius: 999px; border: 1.75px solid var(--line-strong); transition: border-color var(--dur-quick), background-color var(--dur-quick); }
+.check:hover { border-color: var(--accent); }
+.check > svg { transform: scale(0); opacity: 0; transition: transform var(--dur-base) var(--spring-snappy), opacity var(--dur-quick); }
+.check[data-done="true"] { background: var(--good); border-color: var(--good); color: #fff; }
+.dark .check[data-done="true"] { color: var(--bg); }
+.check[data-done="true"] > svg { transform: scale(1); opacity: 1; }
+.check[data-pop="true"] > svg { animation: check-pop var(--dur-sheet) var(--spring-pop) both; }
+.check[data-pop="true"]::before { content: ""; position: absolute; inset: -2px; border-radius: inherit; border: 2px solid var(--good); animation: ring-out var(--dur-sheet) var(--ease-out) both; }
+.check .spark { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 99px; background: var(--glow); opacity: 0; pointer-events: none; }
+.check[data-pop="true"] .spark { animation: spark var(--dur-sheet) var(--ease-out) both; }
+@keyframes check-pop { from { transform: scale(0) rotate(-20deg); opacity: 0; } to { transform: scale(1) rotate(0); opacity: 1; } }
+@keyframes ring-out { from { transform: scale(0.6); opacity: 0.9; } to { transform: scale(1.9); opacity: 0; } }
+@keyframes spark { 0% { transform: rotate(var(--a)) translate3d(0, 0, 0) scale(1); opacity: 1; } 100% { transform: rotate(var(--a)) translate3d(0, -18px, 0) scale(0.3); opacity: 0; } }
+.strike { background: linear-gradient(currentColor, currentColor) left 55% / 0 1.5px no-repeat; transition: background-size var(--dur-base) var(--ease-out), color var(--dur-quick); }
+.strike[data-on="true"] { background-size: 100% 1.5px; color: var(--ink-3); }
+.done-out { animation: done-out var(--dur-sheet) var(--ease-in) both; }
+@keyframes done-out { to { opacity: 0.45; transform: translate3d(4px, 0, 0); } }
+
+/* Numbers that changed flash gently upward */
+.tick { display: inline-block; animation: tick var(--dur-base) var(--spring-settle); }
+@keyframes tick { from { transform: translate3d(0, 40%, 0); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* ------------------------------------------------------------------ skeletons */
+.skeleton { position: relative; overflow: hidden; background: color-mix(in oklab, var(--ink) 6%, var(--surface)); border-radius: 14px; }
 .skeleton::after {
-  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / .45), transparent);
-  animation: shimmer 1.3s infinite;
+  content: ""; position: absolute; inset: 0; transform: translate3d(-100%, 0, 0);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  animation: shimmer 1.4s ease-in-out infinite;
 }
-.dark .skeleton::after { background: linear-gradient(90deg, transparent, rgb(255 255 255 / .06), transparent); }
-@keyframes shimmer { to { transform: translateX(100%); } }
+.dark .skeleton::after { background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.05), transparent); }
+@keyframes shimmer { to { transform: translate3d(100%, 0, 0); } }
 
-/* Active tab / nav pill slide */
-.nav-dot { transition: transform .25s var(--ease-spring), opacity .2s; }
+/* ------------------------------------------------------------------ navigation */
+.nav-pill { transform-origin: left center; transition: transform var(--dur-base) var(--spring-settle), opacity var(--dur-quick); }
+.dock { background: color-mix(in oklab, var(--surface) 82%, transparent); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); }
 
+/* ------------------------------------------------------------------ view transitions (shared elements) */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(*) { animation-duration: var(--dur-sheet); animation-timing-function: var(--spring-sheet); }
+  ::view-transition-old(root) { animation: var(--dur-quick) var(--ease-in) both vt-out; }
+  ::view-transition-new(root) { animation: var(--dur-base) var(--spring-settle) both vt-in; }
+  ::view-transition-old(morph), ::view-transition-new(morph) { height: 100%; object-fit: cover; overflow: clip; }
+}
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translate3d(0, 8px, 0); } }
+.vt-dock { view-transition-name: dock; }
+.vt-side { view-transition-name: sidebar; }
+
+/* ------------------------------------------------------------------ photos */
+.photo { background: color-mix(in oklab, var(--hue, var(--accent)) 14%, var(--surface-2)); }
+.photo img { opacity: 0; transition: opacity var(--dur-base) var(--ease-out); }
+.photo img[data-loaded="true"] { opacity: 1; }
+.postcard {
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in oklab, var(--hue) 55%, transparent), transparent 60%),
+    radial-gradient(90% 80% at 100% 100%, color-mix(in oklab, var(--glow) 45%, transparent), transparent 60%),
+    color-mix(in oklab, var(--hue) 25%, var(--surface-2));
+}
+
+/* ------------------------------------------------------------------ reduced motion
+   OS setting or the in-app switch (html.reduce-motion): no movement, only instant state changes. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: .01ms !important; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+  .skeleton::after, .aurora::before, .aurora::after { animation: none !important; }
 }
-.prose-ai p { margin: .4rem 0; }
-.prose-ai ul { list-style: disc; padding-left: 1.2rem; margin: .4rem 0; }
-.prose-ai ol { list-style: decimal; padding-left: 1.2rem; margin: .4rem 0; }
-.prose-ai li { margin: .15rem 0; }
-.prose-ai h1, .prose-ai h2, .prose-ai h3 { font-weight: 600; margin: .7rem 0 .3rem; }
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+.reduce-motion .skeleton::after, .reduce-motion .aurora::before, .reduce-motion .aurora::after { animation: none !important; }
+
+/* ------------------------------------------------------------------ AI prose & forms */
+.prose-ai p { margin: 0.45rem 0; }
+.prose-ai ul { list-style: disc; padding-left: 1.2rem; margin: 0.4rem 0; }
+.prose-ai ol { list-style: decimal; padding-left: 1.2rem; margin: 0.4rem 0; }
+.prose-ai li { margin: 0.15rem 0; }
+.prose-ai h1, .prose-ai h2, .prose-ai h3 { font-weight: 600; margin: 0.8rem 0 0.3rem; }
 .prose-ai strong { font-weight: 600; }
-.prose-ai code { background: var(--surface-2); padding: 0 .25rem; border-radius: .25rem; font-size: .85em; }
-.prose-ai pre { background: var(--surface-2); padding: .6rem; border-radius: .5rem; overflow-x: auto; }
-input[type="date"]::-webkit-calendar-picker-indicator, input[type="datetime-local"]::-webkit-calendar-picker-indicator { opacity: .6; }
+.prose-ai code { background: var(--surface-2); padding: 0 0.25rem; border-radius: 0.25rem; font-size: 0.85em; }
+.prose-ai pre { background: var(--surface-2); padding: 0.6rem; border-radius: 0.5rem; overflow-x: auto; }
+input[type="date"]::-webkit-calendar-picker-indicator, input[type="datetime-local"]::-webkit-calendar-picker-indicator { opacity: 0.6; }
 .dark input[type="date"]::-webkit-calendar-picker-indicator, .dark input[type="datetime-local"]::-webkit-calendar-picker-indicator { filter: invert(1); }

@@ -17,7 +17,9 @@ export function applyTheme(t: Theme = getTheme()) {
   }
   const dark = t === "dark" || (t === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.classList.toggle("dark", dark);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0b0b0f" : "#f7f7f8");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0b0c0f" : "#f5f3ee");
 }
 
 window.matchMedia?.("(prefers-color-scheme: dark)").addEventListener?.("change", () => getTheme() === "system" && applyTheme("system"));
+
+export const isDark = () => document.documentElement.classList.contains("dark");

@@ -1,4 +1,5 @@
 import "@fontsource-variable/inter";
+import "@fontsource-variable/fraunces";
 import "./index.css";
 import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
@@ -22,6 +23,7 @@ const pages = {
   Work: () => import("./pages/Work"),
   SideIncome: () => import("./pages/SideIncome"),
   Companion: () => import("./pages/Companion"),
+  Explore: () => import("./pages/Explore"),
   SettingsPage: () => import("./pages/Settings"),
 };
 const Dashboard = lazy(pages.Dashboard);
@@ -34,6 +36,7 @@ const Fitness = lazy(pages.Fitness);
 const Work = lazy(pages.Work);
 const SideIncome = lazy(pages.SideIncome);
 const Companion = lazy(pages.Companion);
+const Explore = lazy(pages.Explore);
 const SettingsPage = lazy(pages.SettingsPage);
 
 applyTheme();
@@ -67,8 +70,8 @@ function Gate() {
   const { user, loading } = useAuth();
   if (loading)
     return (
-      <div className="grid h-full place-items-center">
-        <Loading variant="inline" />
+      <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 lg:px-8">
+        <Loading />
       </div>
     );
   if (!user) return <Login />;
@@ -87,6 +90,7 @@ function Gate() {
           ["/work", Work],
           ["/side-income", SideIncome],
           ["/companion", Companion],
+          ["/experiences", Explore],
           ["/settings", SettingsPage],
         ].map(([path, C]: any) => (
           <Route key={path} path={path} element={<Suspense fallback={<Loading />}><C /></Suspense>} />

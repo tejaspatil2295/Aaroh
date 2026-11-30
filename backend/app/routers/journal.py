@@ -12,10 +12,12 @@ from ..access import get_owned, visible
 from ..config import get_settings
 from ..crud import crud_router
 from ..deps import Ctx, get_ctx
-from ..models import Attachment, JournalEntry
+from ..models import Attachment, Experience, JournalEntry
 
 JournalOut = S.read(S.JournalIn, "JournalOut")
 router = APIRouter(tags=["journal"])
+# Which records can carry photos
+PHOTO_OWNERS = {"journal": JournalEntry, "experience": Experience}
 ALLOWED_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/heic": ".heic"}
 
 
@@ -42,8 +44,8 @@ def by_tag(tag: str, ctx: Ctx = Depends(get_ctx)):
 
 # ---------------------------------------------------------------- attachments (photos)
 @router.post("/attachments", response_model=S.AttachmentOut, status_code=201)
-async def upload(entity_type: str = Query(pattern="^(journal)$"), entity_id: uuid.UUID = Query(), file: UploadFile = File(...), ctx: Ctx = Depends(get_ctx)):
-    get_owned(JournalEntry, entity_id, ctx, write=True)
+async def upload(entity_type: str = Query(pattern="^(journal|experience)$"), entity_id: uuid.UUID = Query(), file: UploadFile = File(...), ctx: Ctx = Depends(get_ctx)):
+    get_owned(PHOTO_OWNERS[entity_type], entity_id, ctx, write=True)
     if file.content_type not in ALLOWED_TYPES:
         raise HTTPException(415, "Only JPEG, PNG, WEBP or HEIC images are allowed")
     data = await file.read(get_settings().max_upload_mb * 1024 * 1024 + 1)
@@ -69,33 +71,48 @@ async def upload(entity_type: str = Query(pattern="^(journal)$"), entity_id: uui
 
 
 @router.get("/attachments", response_model=list[S.AttachmentOut])
-def list_attachments(entity_id: uuid.UUID, ctx: Ctx = Depends(get_ctx)):
-    return ctx.db.scalars(select(Attachment).where(visible(Attachment, ctx), Attachment.entity_id == entity_id)).all()
+def list_attachments(entity_id: uuid.UUID | None = None, entity_type: str | None = Query(default=None, pattern="^(journal|experience)$"), ctx: Ctx = Depends(get_ctx)):
+    """Photos of one record (entity_id), or every photo of a kind of record (entity_type), oldest first."""
+    if entity_id is None and entity_type is None:
+        raise HTTPException(422, "Pass entity_id or entity_type")
+    stmt = select(Attachment).where(visible(Attachment, ctx))
+    if entity_id is not None:
+        stmt = stmt.where(Attachment.entity_id == entity_id)
+    if entity_type is not None:
+        stmt = stmt.where(Attachment.entity_type == entity_type)
+    return ctx.db.scalars(stmt.order_by(Attachment.created_at)).all()
 
 
 @router.get("/attachments/{att_id}/file")
 def download(att_id: uuid.UUID, ctx: Ctx = Depends(get_ctx)):
     att = get_owned(Attachment, att_id, ctx)
+    # A photo never changes after upload, so the device may keep it (privately) instead of re-downloading.
+    cache = {"Cache-Control": "private, max-age=31536000, immutable"}
     if att.storage_path.startswith("db:"):
         if att.data is None:
             raise HTTPException(404, "File missing")
-        headers = {"Content-Disposition": f'inline; filename="{att.filename.replace(chr(34), "")}"'}
+        headers = {"Content-Disposition": f'inline; filename="{att.filename.replace(chr(34), "")}"', **cache}
         return Response(att.data, media_type=att.content_type, headers=headers)
     if not os.path.exists(att.storage_path):
         raise HTTPException(404, "File missing")
-    return FileResponse(att.storage_path, media_type=att.content_type, filename=att.filename)
+    return FileResponse(att.storage_path, media_type=att.content_type, filename=att.filename, headers=cache)
 
 
 @router.delete("/attachments/{att_id}", status_code=204)
 def delete_attachment(att_id: uuid.UUID, ctx: Ctx = Depends(get_ctx)):
     att = get_owned(Attachment, att_id, ctx, write=True)
+    remove_attachment(att, ctx)
+    ctx.db.commit()
+
+
+def remove_attachment(att: Attachment, ctx: Ctx) -> None:
+    """Delete a photo row and its file on disk (if it was stored on disk). Caller commits."""
     try:
         if not att.storage_path.startswith("db:"):
             os.remove(att.storage_path)
     except FileNotFoundError:
         pass
     ctx.db.delete(att)
-    ctx.db.commit()
 
 
 routers = [
