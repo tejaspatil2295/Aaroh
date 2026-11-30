@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, del, get, getServer, isNative, patch, post } from "../api/client";
 import { useAuth } from "../auth/AuthContext";
-import { Badge, Button, Card, ErrorNote, Field, Input, Loading, Modal, PageHeader, Select, Textarea, cx } from "../components/ui";
+import { Badge, Button, Card, ErrorNote, Field, Input, Loading, Modal, PageHeader, Select, Tabs, Textarea, cx } from "../components/ui";
+import { getReduceMotionOverride, setReduceMotion, withTransition } from "../lib/motion";
 import { human } from "../components/EntityForm";
 import { applyTheme, getTheme, type Theme } from "../lib/theme";
 import { ensurePermission } from "../lib/notifications";
@@ -36,6 +37,7 @@ export default function SettingsPage() {
   const [prefs, setPrefs] = useState<Record<string, any> | null>(null);
   const [ai, setAi] = useState<any>(null);
   const [theme, setTheme] = useState<Theme>(getTheme());
+  const [reduce, setReduce] = useState(getReduceMotionOverride());
   const [del0, setDel0] = useState(false);
   const [pw, setPw] = useState({ current_password: "", new_password: "" });
   const [msg, setMsg] = useState("");
@@ -47,7 +49,7 @@ export default function SettingsPage() {
 
   return (
     <div className="fade-in space-y-4">
-      <PageHeader title="Settings" subtitle={user?.email} actions={msg && <Badge tone="good">{msg}</Badge>} />
+      <PageHeader title="Settings" eyebrow="You" hue="work" subtitle={user?.email} actions={msg && <Badge tone="good">{msg}</Badge>} />
 
       <Card title="Profile">
         <div className="grid gap-3">
@@ -73,7 +75,16 @@ export default function SettingsPage() {
       </Card>
 
       <Card title="Appearance">
-        <div className="flex gap-2">{(["system", "light", "dark"] as Theme[]).map((t) => <Button key={t} variant={theme === t ? "primary" : "secondary"} size="sm" onClick={() => { applyTheme(t); setTheme(t); }}>{human(t)}</Button>)}</div>
+        <div className="space-y-4">
+          <Tabs<Theme> value={theme} onChange={(t) => withTransition(() => { applyTheme(t); setTheme(t); })} tabs={(["system", "light", "dark"] as Theme[]).map((t) => ({ id: t, label: human(t) }))} />
+          <label className="flex items-start gap-3 text-sm">
+            <input type="checkbox" className="mt-0.5 size-4 accent-[var(--accent)]" checked={reduce} onChange={(e) => { setReduceMotion(e.target.checked); setReduce(e.target.checked); }} />
+            <span>
+              <span className="font-medium">Reduce motion</span>
+              <span className="block text-xs text-ink-3">Turns off page transitions, springs and celebrations. Aaroh also follows your phone's own reduce-motion setting.</span>
+            </span>
+          </label>
+        </div>
       </Card>
 
       <Card title="Privacy: what Aaroh AI can read">
@@ -99,14 +110,15 @@ export default function SettingsPage() {
           <Field label="Provider">
             <Select value={A.ai_provider} onChange={(e) => setAi({ ...A, ai_provider: e.target.value })}>
               <option value="default">Server default</option>
+              <option value="opencode">OpenCode (one key: Claude, GPT, Gemini, GLM, DeepSeek…)</option>
               <option value="anthropic">Anthropic (Claude)</option>
               <option value="openai_compatible">OpenAI-compatible (OpenAI, Groq, OpenRouter, Ollama…)</option>
               <option value="none">Off (offline mode)</option>
             </Select>
           </Field>
-          <Field label="Model" hint={A.ai_provider === "anthropic" ? "Default: claude-opus-5-5" : A.ai_provider === "openai_compatible" ? "e.g. gpt-4o-mini, llama-3.3-70b-versatile" : undefined}><Input value={A.ai_model} onChange={(e) => setAi({ ...A, ai_model: e.target.value })} /></Field>
+          <Field label="Model" hint={A.ai_provider === "anthropic" ? "Default: claude-opus-5-5" : A.ai_provider === "openai_compatible" ? "e.g. gpt-4o-mini, llama-3.3-70b-versatile" : A.ai_provider === "opencode" ? "Default: claude-haiku-5-5 · also glm-5.3-flash, deepseek-v4.1-flash, claude-sonnet-5-5 (paid models; free ones only work inside OpenCode)" : undefined}><Input value={A.ai_model} onChange={(e) => setAi({ ...A, ai_model: e.target.value })} /></Field>
           {A.ai_provider === "openai_compatible" && <Field label="Base URL" hint="https://api.openai.com/v1 · http://localhost:11434/v1 for Ollama"><Input value={A.ai_base_url} onChange={(e) => setAi({ ...A, ai_base_url: e.target.value })} /></Field>}
-          <Field label={`API key ${s.data.ai_key_set ? "(a key is saved, encrypted)" : ""}`} hint="Stored encrypted on the server and never sent back to the app."><Input type="password" autoComplete="off" placeholder={s.data.ai_key_set ? "•••••••• (leave blank to keep)" : "Paste key"} value={A.ai_api_key} onChange={(e) => setAi({ ...A, ai_api_key: e.target.value })} /></Field>
+          <Field label={`API key ${s.data.ai_key_set ? "(a key is saved, encrypted)" : ""}`} hint={A.ai_provider === "opencode" ? "Create one at opencode.ai/console (add credits first). Stored encrypted, never sent back to the app." : "Stored encrypted on the server and never sent back to the app."}><Input type="password" autoComplete="off" placeholder={s.data.ai_key_set ? "•••••••• (leave blank to keep)" : "Paste key"} value={A.ai_api_key} onChange={(e) => setAi({ ...A, ai_api_key: e.target.value })} /></Field>
         </div>
         <div className="mt-3 flex gap-2">
           <Button variant="primary" loading={save.isPending} onClick={async () => { const { ai_api_key, ...rest } = A; await save.mutateAsync({ ...rest, ...(ai_api_key ? { ai_api_key } : {}) }); setAi(null); flash("AI settings saved"); }}>Save AI settings</Button>

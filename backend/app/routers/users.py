@@ -27,7 +27,7 @@ router = APIRouter(prefix="/users/me", tags=["account"])
 
 EXPORT_MODELS = [
     M.Goal, M.Milestone, M.Task, M.Habit, M.HabitLog, M.Transaction, M.Budget, M.Subscription, M.Investment, M.Liability, M.NetWorthSnapshot, M.FinancialGoal,
-    M.JournalEntry, M.Attachment, M.Skill, M.RoadmapItem, M.LearningLog, M.KnowledgeNote, M.Resource,
+    M.JournalEntry, M.Attachment, M.Experience, M.Movie, M.Book, M.Skill, M.RoadmapItem, M.LearningLog, M.KnowledgeNote, M.Resource,
     M.LearningItem, M.InterviewItem, M.BodyMetric, M.Workout, M.DailyActivity, M.FoodLog, M.WorkLog,
     M.Opportunity, M.AIConversation, M.AIInsight,
 ]
