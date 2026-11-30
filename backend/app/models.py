@@ -292,6 +292,59 @@ class Attachment(OwnedMixin, Base):
     data: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True, deferred=True)
 
 
+# ---------------------------------------------------------------- experiences, movies, books
+class Experience(OwnedMixin, Base):
+    """A trip, outing or memorable everyday moment. Photos live in `attachments` (entity_type="experience")."""
+
+    __tablename__ = "experiences"
+    title: Mapped[str] = mapped_column(String(200))
+    kind: Mapped[str] = mapped_column(String(24), default="daily")  # trip | daily | food | outing | nature | event | other
+    happened_on: Mapped[date] = mapped_column(Date, index=True)
+    end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    place: Mapped[str] = mapped_column(String(160), default="")
+    country: Mapped[str] = mapped_column(String(80), default="")
+    rating: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 1..5
+    spent: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    companions: Mapped[str] = mapped_column(String(200), default="")
+    story: Mapped[str] = mapped_column(Text, default="")
+    tags: Mapped[list] = mapped_column(JSONType, default=list)
+    favorite: Mapped[bool] = mapped_column(Boolean, default=False)
+    cover_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, nullable=True)  # an attachment id
+
+
+class Movie(OwnedMixin, Base):
+    __tablename__ = "movies"
+    title: Mapped[str] = mapped_column(String(200))
+    kind: Mapped[str] = mapped_column(String(16), default="movie")  # movie | series | documentary | anime
+    status: Mapped[str] = mapped_column(String(16), default="watchlist")  # watchlist | watching | watched | dropped
+    year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    genre: Mapped[str] = mapped_column(String(80), default="")
+    language: Mapped[str] = mapped_column(String(40), default="")
+    platform: Mapped[str] = mapped_column(String(60), default="")
+    rating: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 1..5
+    watched_on: Mapped[date | None] = mapped_column(Date, nullable=True, index=True)
+    seasons_watched: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    favorite: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class Book(OwnedMixin, Base):
+    __tablename__ = "books"
+    title: Mapped[str] = mapped_column(String(200))
+    author: Mapped[str] = mapped_column(String(160), default="")
+    status: Mapped[str] = mapped_column(String(16), default="want")  # want | reading | finished | abandoned
+    format: Mapped[str] = mapped_column(String(16), default="paper")  # paper | ebook | audio
+    genre: Mapped[str] = mapped_column(String(80), default="")
+    pages_total: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    pages_read: Mapped[int] = mapped_column(Integer, default=0)
+    rating: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 1..5
+    started_on: Mapped[date | None] = mapped_column(Date, nullable=True)
+    finished_on: Mapped[date | None] = mapped_column(Date, nullable=True, index=True)
+    notes: Mapped[str] = mapped_column(Text, default="")
+    quotes: Mapped[list] = mapped_column(JSONType, default=list)
+    favorite: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
 # ---------------------------------------------------------------- learning
 class Skill(OwnedMixin, Base):
     __tablename__ = "skills"

@@ -165,6 +165,43 @@ def test_photo_stored_in_database(client, user, monkeypatch):
     assert client.delete(f"{API}/attachments/{up.json()['id']}", headers=h).status_code == 204
 
 
+def test_experiences_with_photos_cover_and_cleanup(client, user, monkeypatch):
+    from app.config import get_settings
+    monkeypatch.setattr(get_settings(), "upload_storage", "database")
+    h = user["headers"]
+    e = client.post(f"{API}/experiences", headers=h, json={"title": "Rajmachi trek", "kind": "trip", "happened_on": TODAY, "place": "Lonavala", "country": "India", "rating": 5, "tags": ["trek"]}).json()
+    other = client.post(f"{API}/experiences", headers=h, json={"title": "Chai", "happened_on": TODAY}).json()
+    assert client.post(f"{API}/experiences", headers=h, json={"title": "x", "happened_on": TODAY, "rating": 9}).status_code == 422
+    jpg = b"\xff\xd8\xff" + b"2" * 64
+    ups = [client.post(f"{API}/attachments", headers=h, params={"entity_type": "experience", "entity_id": e["id"]}, files={"file": (f"p{i}.jpg", jpg, "image/jpeg")}) for i in range(2)]
+    assert all(u.status_code == 201 for u in ups)
+    got = client.get(f"{API}/attachments/{ups[0].json()['id']}/file", headers=h)
+    assert got.content == jpg and "immutable" in got.headers["cache-control"]
+    assert len(client.get(f"{API}/attachments", headers=h, params={"entity_type": "experience"}).json()) == 2
+    # cover must be one of the experience's own photos
+    assert client.patch(f"{API}/experiences/{other['id']}", headers=h, json={"cover_id": ups[0].json()["id"]}).status_code == 422
+    assert client.patch(f"{API}/experiences/{e['id']}", headers=h, json={"cover_id": ups[1].json()["id"]}).json()["cover_id"] == ups[1].json()["id"]
+    s = client.get(f"{API}/leisure/summary", headers=h).json()
+    assert s["experiences"]["photos"] == 2 and s["experiences"]["trips"] == 1 and s["experiences"]["places"] == 1
+    assert client.delete(f"{API}/experiences/{e['id']}", headers=h).status_code == 204
+    assert client.get(f"{API}/attachments", headers=h, params={"entity_type": "experience"}).json() == []
+    assert client.get(f"{API}/attachments/{ups[0].json()['id']}/file", headers=h).status_code == 404
+
+
+def test_movies_and_books_progress(client, user):
+    h = user["headers"]
+    client.post(f"{API}/movies", headers=h, json={"title": "12th Fail", "status": "watched", "watched_on": TODAY, "rating": 5, "genre": "Drama"})
+    client.post(f"{API}/movies", headers=h, json={"title": "The Bear", "kind": "series"})
+    assert [m["title"] for m in client.get(f"{API}/movies", headers=h, params={"status": "watchlist"}).json()] == ["The Bear"]
+    b = client.post(f"{API}/books", headers=h, json={"title": "Deep Work", "author": "Cal Newport", "pages_total": 300}).json()
+    r = client.post(f"{API}/books/{b['id']}/progress", headers=h, json={"pages_read": 120}).json()
+    assert r["status"] == "reading" and r["started_on"] == TODAY
+    r = client.post(f"{API}/books/{b['id']}/progress", headers=h, json={"pages_read": 999}).json()
+    assert r["status"] == "finished" and r["pages_read"] == 300 and r["finished_on"] == TODAY
+    s = client.get(f"{API}/leisure/summary", headers=h).json()
+    assert s["books"]["finished_this_year"] == 1 and s["movies"]["watched_this_year"] == 1 and s["movies"]["top_genres"] == ["Drama"]
+
+
 def test_hosted_postgres_url_gets_psycopg_driver():
     from app.config import Settings
     assert Settings(database_url="postgres://u:p@h/db?sslmode=require").database_url == "postgresql+psycopg://u:p@h/db?sslmode=require"
@@ -269,6 +306,36 @@ def test_openai_compatible_provider_uses_user_key_and_context(client, user, monk
     assert b["items"][0]["title"] == "Install kind" and len(b["created"]) == 1
 
 
+def test_opencode_provider_user_key_and_server_key(client, user, monkeypatch):
+    from app.config import get_settings
+    h = user["headers"]
+    captured = {}
+
+    def fake_post(url, json=None, headers=None, timeout=None):
+        captured.update(url=url, body=json, headers=headers)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "Hello from OpenCode"}}]})
+
+    monkeypatch.setattr("app.ai.providers.httpx.post", fake_post)
+    # Picking OpenCode without any key stays offline (labelled), never a fake answer
+    st = client.patch(f"{API}/users/me/settings", headers=h, json={"ai_provider": "opencode"}).json()
+    assert st["ai_effective"]["mode"] != "ai"
+    # User's own key: fixed OpenCode endpoint, default model
+    st = client.patch(f"{API}/users/me/settings", headers=h, json={"ai_provider": "opencode", "ai_api_key": "oc-user-key"}).json()
+    assert st["ai_effective"]["mode"] == "ai" and st["ai_effective"]["model"] == "claude-haiku-5-5"
+    r = client.post(f"{API}/ai/chat", headers=h, json={"message": "Hi", "persona": "life_coach"}).json()
+    assert r["message"]["content"] == "Hello from OpenCode" and r["message"]["provider"] == "opencode"
+    assert captured["url"] == "https://opencode.ai/inference/openai/v1/chat/completions"
+    assert captured["headers"]["Authorization"] == "Bearer oc-user-key" and captured["body"]["model"] == "claude-haiku-5-5"
+    # Server-wide key from the environment, chosen model
+    client.patch(f"{API}/users/me/settings", headers=h, json={"ai_provider": "default", "ai_api_key": ""})
+    s = get_settings()
+    monkeypatch.setattr(s, "ai_provider", "opencode")
+    monkeypatch.setattr(s, "opencode_api_key", "oc-server-key")
+    monkeypatch.setattr(s, "ai_model", "glm-5.3-flash")
+    client.post(f"{API}/ai/chat", headers=h, json={"message": "Hi again", "persona": "life_coach"})
+    assert captured["headers"]["Authorization"] == "Bearer oc-server-key" and captured["body"]["model"] == "glm-5.3-flash"
+
+
 # ---------------------------------------------------------------- export & deletion
 def test_export_and_delete_account(client):
     u = make_user(client)
@@ -333,3 +400,11 @@ def test_investments_are_private_to_their_owner(client, user):
     other = make_user(client, "Other")["headers"]
     assert client.get(f"{API}/investments/holdings/{inv['id']}", headers=other).status_code == 404
     assert client.get(f"{API}/investments/summary", headers=other).json()["holdings"] == []
+
+
+def test_ping_gzip_and_asset_caching(client, tmp_path):
+    assert client.get("/api/ping").json() == {"ok": True}
+    big = client.get(f"{API}/finance/categories", headers={"Accept-Encoding": "gzip"})
+    assert big.status_code == 200
+    r = client.get("/api/openapi.json", headers={"Accept-Encoding": "gzip"})
+    assert r.headers.get("content-encoding") == "gzip"

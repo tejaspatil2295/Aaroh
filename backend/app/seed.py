@@ -230,6 +230,7 @@ def run() -> None:
     for off, kind, title, body, mood, tags in entries:
         add(M.JournalEntry(**own, entry_date=today - timedelta(days=off), kind=kind, title=title, body=body, mood=mood, energy=mood, tags=tags,
                            decision_outcome="2 interested so far" if kind == "decision" else ""))
+    seed_leisure(db, own, today)
     db.commit()
     db.close()
     print(f"Seeded demo user {DEMO_EMAIL} / {DEMO_PASSWORD}")
@@ -261,6 +262,48 @@ def seed_investments(db, own: dict, today: date, rnd: random.Random) -> None:
         add(M.NetWorthSnapshot(**own, date=today - timedelta(days=30 * i), assets=D(820000 + (6 - i) * 21000), liabilities=D(78000 - (6 - i) * 4000), invested=D(760000 + (6 - i) * 15000)))
 
 
+def seed_leisure(db, own: dict, today: date) -> None:
+    """Demo experiences, movies and books."""
+    D = Decimal
+    for off, kind, title, place, country, rating, spent, story, tags, fav, end in [
+        (16, "trip", "Monsoon trek to Rajmachi", "Rajmachi, Lonavala", "India", 5, 1800, "Started at 5am from Lonavala. Fog so thick we lost the trail twice, then the fort opened up above the clouds.", ["trek", "friends", "monsoon"], True, 1),
+        (47, "trip", "Goa long weekend", "Palolem, Goa", "India", 4, 14500, "Quiet south Goa. Kayaked to Butterfly beach, ate too much kingfish thali.", ["beach", "friends"], False, 3),
+        (3, "food", "Misal at Katakir", "Karve Road, Pune", "India", 5, 220, "The tarri was perfect. Worth the 30 minute queue.", ["food", "pune"], False, None),
+        (6, "nature", "Sunrise at Sinhagad", "Sinhagad Fort", "India", 4, 150, "Drove up at 5:30. Kanda bhaji and taak at the top.", ["sunrise", "drive"], False, None),
+        (9, "event", "Sawai Gandharva evening", "Pune", "India", 5, 600, "Late night Hindustani classical. Raag Yaman stayed with me for days.", ["music", "culture"], True, None),
+        (1, "daily", "Rain walk after work", "Koregaon Park", "India", 4, None, "Left the laptop at 7 and just walked. Best decision of the week.", ["walk", "rain"], False, None),
+        (120, "trip", "Hampi with college friends", "Hampi, Karnataka", "India", 5, 9200, "Boulders, ruins and a coracle ride on the Tungabhadra.", ["heritage", "friends"], True, 2),
+    ]:
+        db.add(M.Experience(**own, title=title, kind=kind, happened_on=today - timedelta(days=off), end_date=(today - timedelta(days=off - end)) if end else None,
+                            place=place, country=country, rating=rating, spent=D(spent) if spent else None, story=story, tags=tags, favorite=fav,
+                            companions="College friends" if "friends" in tags else ""))
+    for title, kind, status, year, genre, lang, platform, rating, off, fav in [
+        ("12th Fail", "movie", "watched", 2023, "Drama", "Hindi", "Hotstar", 5, 40, True),
+        ("Panchayat", "series", "watching", 2020, "Comedy, Drama", "Hindi", "Prime Video", None, None, True),
+        ("Oppenheimer", "movie", "watched", 2023, "Drama, History", "English", "Prime Video", 4, 75, False),
+        ("Laapataa Ladies", "movie", "watched", 2024, "Comedy, Drama", "Hindi", "Netflix", 5, 12, False),
+        ("Dune: Part Two", "movie", "watched", 2024, "Sci-fi", "English", "Theatre", 4, 150, False),
+        ("Kota Factory", "series", "watched", 2019, "Drama", "Hindi", "Netflix", 4, 200, False),
+        ("Perfect Days", "movie", "watchlist", 2023, "Drama", "Japanese", "MUBI", None, None, False),
+        ("The Bear", "series", "watchlist", 2022, "Drama", "English", "Hotstar", None, None, False),
+        ("Shogun", "series", "watchlist", 2024, "Drama, History", "English", "Hotstar", None, None, False),
+    ]:
+        db.add(M.Movie(**own, title=title, kind=kind, status=status, year=year, genre=genre, language=lang, platform=platform, rating=rating,
+                       watched_on=today - timedelta(days=off) if off else None, favorite=fav))
+    for title, author, status, fmt, genre, total, read, rating, fin, quotes in [
+        ("Atomic Habits", "James Clear", "finished", "paper", "Self-help", 320, 320, 5, 90, ["You do not rise to the level of your goals. You fall to the level of your systems."]),
+        ("Designing Data-Intensive Applications", "Martin Kleppmann", "reading", "paper", "Tech", 616, 238, None, None, []),
+        ("The Psychology of Money", "Morgan Housel", "finished", "ebook", "Finance", 256, 256, 5, 30, ["Enough is realizing that the opposite, an insatiable appetite for more, will push you to the point of regret."]),
+        ("Wings of Fire", "A. P. J. Abdul Kalam", "finished", "paper", "Memoir", 180, 180, 4, 160, []),
+        ("Deep Work", "Cal Newport", "reading", "audio", "Productivity", 296, 120, None, None, []),
+        ("Sapiens", "Yuval Noah Harari", "want", "paper", "History", 498, 0, None, None, []),
+        ("The Almanack of Naval Ravikant", "Eric Jorgenson", "want", "ebook", "Philosophy", 242, 0, None, None, []),
+    ]:
+        db.add(M.Book(**own, title=title, author=author, status=status, format=fmt, genre=genre, pages_total=total, pages_read=read, rating=rating,
+                      started_on=today - timedelta(days=(fin or 0) + 25) if status != "want" else None,
+                      finished_on=today - timedelta(days=fin) if fin else None, quotes=quotes))
+
+
 if __name__ == "__main__":
     import sys
 
@@ -274,6 +317,11 @@ if __name__ == "__main__":
                     seed_investments(_db, dict(owner_id=demo.id, workspace_id=ws), datetime.now(IST).date(), random.Random(42))
                     _db.commit()
                     print("Added demo investments to the existing demo user")
+                if not _db.scalar(select(M.Book.id).where(M.Book.owner_id == demo.id).limit(1)):
+                    ws = _db.scalar(select(M.WorkspaceMember.workspace_id).where(M.WorkspaceMember.user_id == demo.id))
+                    seed_leisure(_db, dict(owner_id=demo.id, workspace_id=ws), datetime.now(IST).date())
+                    _db.commit()
+                    print("Added demo experiences, movies and books to the existing demo user")
                 print("Demo user already exists; not re-seeding")
                 sys.exit(0)
     run()
